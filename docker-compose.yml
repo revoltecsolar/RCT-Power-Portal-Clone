@@ -1,0 +1,17 @@
+services:
+  portal:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      RCT_SECRET_KEY: ${RCT_SECRET_KEY:-please-change-me}
+      RCT_ADMIN_EMAIL: ${RCT_ADMIN_EMAIL:-admin@example.com}
+      RCT_ADMIN_PASSWORD: ${RCT_ADMIN_PASSWORD:-admin1234}
+      RCT_COLLECTOR_INTERVAL: ${RCT_COLLECTOR_INTERVAL:-30}
+      RCT_CREATE_DEMO_SYSTEM: ${RCT_CREATE_DEMO_SYSTEM:-false}
+    volumes:
+      - portal-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  portal-data:

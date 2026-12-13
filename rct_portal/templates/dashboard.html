@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ system.name }}{% endblock %}
+{% block content %}
+{% if systems|length > 1 %}
+<div class="system-switch">
+  {% for s in systems %}
+    <a class="pill {{ 'active' if s.id == system.id }}" href="/?system={{ s.id }}">{{ s.name }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="system-header">
+  <div>
+    <h1>{{ system.name }}</h1>
+    <p class="muted">
+      SN {{ system.serial }}
+      {% if system.location %} · {{ system.location }}{% endif %}
+      · {{ system.pv_kwp }} kWp{% if system.battery_kwh %} · {{ system.battery_kwh }} kWh Speicher{% endif %}
+    </p>
+  </div>
+  <span class="status {{ 'online' if system.is_online else 'offline' }}">
+    {{ 'Online' if system.is_online else 'Offline' }}
+    {% if system.last_poll %}· letzte Messung {{ local_ts[:16] if local_ts else '' }}{% endif %}
+  </span>
+</div>
+
+<div class="tiles" data-live data-system="{{ system.id }}">
+  <div class="tile pv">
+    <h3>Photovoltaik</h3>
+    <p class="big"><span data-field="pv_power">–</span><small> W</small></p>
+    <p class="muted">aktuelle Erzeugung</p>
+  </div>
+  <div class="tile grid">
+    <h3>Netz</h3>
+    <p class="big"><span data-field="grid_label">–</span></p>
+    <p class="muted">+ = Einspeisung, − = Bezug</p>
+  </div>
+  <div class="tile battery">
+    <h3>Batterie</h3>
+    <p class="big"><span data-field="battery_soc">–</span><small> %</small></p>
+    <p class="muted"><span data-field="battery_label">–</span></p>
+  </div>
+  <div class="tile load">
+    <h3>Verbrauch</h3>
+    <p class="big"><span data-field="load_power">–</span><small> W</small></p>
+    <p class="muted">Hausverbrauch</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Heute</h2>
+  <div class="totals">
+    <div><span class="num">{{ '%.2f'|format(totals.pv_kwh) }}</span> kWh Ertrag</div>
+    <div><span class="num">{{ '%.2f'|format(totals.load_kwh) }}</span> kWh Verbrauch</div>
+    <div><span class="num">{{ '%.2f'|format(totals.feed_kwh) }}</span> kWh Einspeisung</div>
+    <div><span class="num">{{ '%.2f'|format(totals.grid_kwh) }}</span> kWh Netzbezug</div>
+  </div>
+  <p><a class="btn" href="/history/{{ system.id }}">Tagesverlauf ansehen</a></p>
+</div>
+
+{% if system.last_error and not system.is_online %}
+<div class="card warn">
+  <h2>Fehlermeldung</h2>
+  <p><code>{{ system.last_error }}</code></p>
+  <p class="muted">Der Collector konnte den Wechselrichter unter <code>{{ system.inverter_host }}:{{ system.inverter_port }}</code> nicht erreichen.</p>
+</div>
+{% endif %}
+
+<script>
+(function () {
+  var root = document.querySelector('[data-live]');
+  if (!root) return;
+  var systemId = root.getAttribute('data-system');
+  function fmt(v) { return v === null || v === undefined ? '–' : Math.round(v).toLocaleString('de-DE'); }
+  function update() {
+    fetch('/api/systems/' + systemId + '/live', {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (payload) {
+        var d = payload.data;
+        if (!d) return;
+        root.querySelector('[data-field="pv_power"]').textContent = fmt(d.pv_power);
+        var grid = d.grid_power;
+        var gridEl = root.querySelector('[data-field="grid_label"]');
+        if (grid === null || grid === undefined) { gridEl.textContent = '–'; }
+        else if (grid >= 0) { gridEl.textContent = 'Einspeisung ' + fmt(grid) + ' W'; }
+        else { gridEl.textContent = 'Bezug ' + fmt(-grid) + ' W'; }
+        root.querySelector('[data-field="battery_soc"]').textContent =
+          d.battery_soc === null ? '–' : Math.round(d.battery_soc);
+        var bat = d.battery_power;
+        var batEl = root.querySelector('[data-field="battery_label"]');
+        if (bat === null || bat === undefined) { batEl.textContent = '–'; }
+        else if (bat >= 0) { batEl.textContent = 'Lädt mit ' + fmt(bat) + ' W'; }
+        else { batEl.textContent = 'Entlädt mit ' + fmt(-bat) + ' W'; }
+      })
+      .catch(function () {});
+  }
+  update();
+  setInterval(update, 10000);
+})();
+</script>
+{% endblock %}
