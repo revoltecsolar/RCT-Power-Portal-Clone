@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Verwaltung{% endblock %}
+{% block content %}
+<h1>Portal-Verwaltung</h1>
+
+<div class="card">
+  <h2>Anlagen</h2>
+  {% if systems %}
+  <table>
+    <tr><th>Name</th><th>Seriennummer</th><th>Anlagen-Code</th><th>Modus</th><th>Host</th><th>Status</th><th>Berechtigt</th><th></th></tr>
+    {% for s in systems %}
+    <tr>
+      <td>{{ s.name }}</td>
+      <td><code>{{ s.serial }}</code></td>
+      <td><code>{{ s.invite_code }}</code></td>
+      <td>{{ s.mode }}</td>
+      <td>{{ s.inverter_host }}:{{ s.inverter_port }}</td>
+      <td>{{ '🟢 online' if s.is_online else '🔴 offline' }}</td>
+      <td>
+        {% for u in s.users %}<span class="pill small">{{ u.email }}</span>{% endfor %}
+        <form class="inline" method="post" action="/admin/systems/{{ s.id }}/grant">
+          <input type="email" name="user_email" placeholder="E-Mail" required>
+          <button type="submit">+</button>
+        </form>
+        {% for u in s.users %}
+        <form class="inline" method="post" action="/admin/systems/{{ s.id }}/revoke">
+          <input type="hidden" name="user_id" value="{{ u.id }}">
+          <button type="submit" title="Zugriff entziehen">✕ {{ u.email }}</button>
+        </form>
+        {% endfor %}
+      </td>
+      <td>
+        <form class="inline" method="post" action="/admin/systems/{{ s.id }}/delete"
+              onsubmit="return confirm('Anlage {{ s.name }} wirklich löschen?');">
+          <button type="submit" class="danger">Löschen</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">Noch keine Anlagen angelegt.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Neue Anlage anlegen</h2>
+  <form method="post" action="/admin/systems" class="grid-form">
+    <label>Name <input type="text" name="name" required></label>
+    <label>Seriennummer (leer = automatisch) <input type="text" name="serial"></label>
+    <label>Standort <input type="text" name="location"></label>
+    <label>PV-Leistung (kWp) <input type="number" step="0.1" name="pv_kwp" value="10"></label>
+    <label>Speicher (kWh) <input type="number" step="0.1" name="battery_kwh" value="0"></label>
+    <label>Modus
+      <select name="mode">
+        <option value="inverter">Wechselrichter (Port 8899 auslesen)</option>
+        <option value="demo">Demo (simulierte Daten)</option>
+      </select>
+    </label>
+    <label>Wechselrichter-Host/IP <input type="text" name="inverter_host" placeholder="192.168.1.50"></label>
+    <label>Port <input type="number" name="inverter_port" value="8899"></label>
+    <button type="submit">Anlegen</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Benutzer</h2>
+  <table>
+    <tr><th>E-Mail</th><th>Name</th><th>Rolle</th></tr>
+    {% for u in users %}
+    <tr><td>{{ u.email }}</td><td>{{ u.name }}</td><td>{{ 'Admin' if u.is_admin else 'Kunde' }}</td></tr>
+    {% endfor %}
+  </table>
+  <h3>Benutzer anlegen</h3>
+  <form method="post" action="/admin/users" class="grid-form">
+    <label>E-Mail <input type="email" name="email" required></label>
+    <label>Name <input type="text" name="name"></label>
+    <label>Passwort (min. 8 Zeichen) <input type="password" name="password" minlength="8" required></label>
+    <label><input type="checkbox" name="is_admin" value="1"> Administrator</label>
+    <button type="submit">Anlegen</button>
+  </form>
+</div>
+{% endblock %}

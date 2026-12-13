@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Anlage hinzufügen{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Anlage verknüpfen</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/redeem">
+    <label>Anlagen-Code
+      <input type="text" name="code" required autofocus placeholder="z. B. A1B2C3D4">
+    </label>
+    <button type="submit">Verknüpfen</button>
+  </form>
+  <p class="muted">Den Code erhalten Sie von Ihrem Installer bzw. in der Portal-Verwaltung.</p>
+</div>
+{% endblock %}

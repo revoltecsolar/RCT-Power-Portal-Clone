@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Keine Anlage verknüpft{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Hallo {{ user.name or user.email }}!</h1>
+  <p>Mit Ihrem Konto ist derzeit keine PV-Anlage verknüpft.</p>
+  <p>Wenn Sie einen <strong>Anlagen-Code</strong> erhalten haben (z.&nbsp;B. <code>A1B2C3D4</code>),
+     können Sie Ihre Anlage hier verknüpfen:</p>
+  <p><a class="btn" href="/redeem">Anlage hinzufügen</a></p>
+</div>
+{% endblock %}

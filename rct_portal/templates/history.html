@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Verlauf {{ system.name }}{% endblock %}
+{% block content %}
+<div class="system-header">
+  <div>
+    <h1>Verlauf · {{ system.name }}</h1>
+    <p class="muted">
+      <a href="/history/{{ system.id }}?day={{ prev_day }}">← {{ prev_day }}</a>
+      · <strong>{{ day }}</strong>
+      {% if next_day %} · <a href="/history/{{ system.id }}?day={{ next_day }}">{{ next_day }} →</a>{% endif %}
+    </p>
+  </div>
+  <form method="get" action="/history/{{ system.id }}">
+    <input type="date" name="day" value="{{ day }}" max="{{ day }}">
+    <button type="submit">Anzeigen</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Leistungen (15-Minuten-Mittelwerte, W)</h2>
+  {% if points %}
+  <canvas id="chart" height="110"></canvas>
+  <p class="legend">Erzeugung · Netz (+ Einspeisung / − Bezug) · Batterie (+ Laden / − Entladen) · Verbrauch</p>
+  {% else %}
+  <p class="muted">Für diesen Tag liegen keine Messwerte vor.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Bilanz des Tages</h2>
+  <div class="totals">
+    <div><span class="num">{{ '%.2f'|format(totals.pv_kwh) }}</span> kWh Ertrag</div>
+    <div><span class="num">{{ '%.2f'|format(totals.load_kwh) }}</span> kWh Verbrauch</div>
+    <div><span class="num">{{ '%.2f'|format(totals.feed_kwh) }}</span> kWh Einspeisung</div>
+    <div><span class="num">{{ '%.2f'|format(totals.grid_kwh) }}</span> kWh Netzbezug</div>
+  </div>
+</div>
+
+{% if points %}
+<script>
+  var points = {{ points | tojson }};
+  new Chart(document.getElementById('chart'), {
+    type: 'line',
+    data: {
+      labels: points.map(function (p) { return p.t; }),
+      datasets: [
+        {label: 'PV (W)', data: points.map(function (p) { return p.pv; }), borderColor: '#f4b400', backgroundColor: 'rgba(244,180,0,.15)', fill: true, tension: .3, pointRadius: 0},
+        {label: 'Netz (W)', data: points.map(function (p) { return p.grid; }), borderColor: '#4285f4', tension: .3, pointRadius: 0},
+        {label: 'Batterie (W)', data: points.map(function (p) { return p.battery; }), borderColor: '#34a853', tension: .3, pointRadius: 0},
+        {label: 'Verbrauch (W)', data: points.map(function (p) { return p.load; }), borderColor: '#ea4335', tension: .3, pointRadius: 0}
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: {mode: 'index', intersect: false},
+      scales: {y: {title: {display: true, text: 'W'}}}
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}
